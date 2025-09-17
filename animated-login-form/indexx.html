@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SVG Character Interactive Login</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            background: linear-gradient(45deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            position: relative;
+        }
+
+        /* Animated Background */
+        .blob-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .blob {
+            position: absolute;
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1, #96ceb4);
+            background-size: 400% 400%;
+            animation: blobMove 15s ease-in-out infinite, gradientShift 6s ease-in-out infinite;
+            filter: blur(30px);
+            opacity: 0.4;
+        }
+
+        .blob:nth-child(1) { top: 10%; left: 20%; animation-delay: 0s; }
+        .blob:nth-child(2) { top: 70%; left: 60%; animation-delay: -3s; }
+        .blob:nth-child(3) { top: 40%; left: 80%; animation-delay: -6s; }
+
+        @keyframes blobMove {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            25% { transform: translate(80px, -40px) scale(1.1); }
+            50% { transform: translate(-40px, 80px) scale(0.9); }
+            75% { transform: translate(120px, 40px) scale(1.05); }
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        /* SVG Character */
+        .character-container {
+            position: fixed;
+            z-index: 100;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .character {
+            width: 120px;
+            height: 140px;
+            filter: drop-shadow(0 5px 15px rgba(0, 0, 0, 0.3));
+        }
+
+        /* Form Container */
+        .form-container {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            transition: all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            z-index: 50;
+        }
+
+        .form-container.collapsed {
+            transform: translate(-50%, -50%) scale(0.1);
+            opacity: 0;
+        }
+
+        .form-container.dragging {
+            transition: none;
+            z-index: 60;
+        }
+
+        /* Card Styles */
+        .card-container {
+            perspective: 1000px;
+            width: 380px;
+            height: 480px;
+        }
+
+        .card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 35px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+        }
+
+        /* Form Styles */
+        h2 {
+            text-align: center;
+            color: white;
+            margin-bottom: 25px;
+            font-size: 1.8rem;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .input-group {
+            position: relative;
+            margin: 20px 0;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 18px;
+            border: none;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            font-size: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+
+        .form-input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        .toggle-link {
+            text-align: center;
+            margin-top: 15px;
+            color: rgba(255, 255, 255, 0.8);
+            cursor: pointer;
+            transition: color 0.3s ease;
+            font-size: 14px;
+        }
+
+        .toggle-link:hover {
+            color: white;
+        }
+
+        /* Character Actions UI */
+        .actions-panel {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 150;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .action-btn {
+            display: block;
+            width: 100%;
+            padding: 10px 15px;
+            margin: 8px 0;
+            border: none;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 13px;
+        }
+
+        .action-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-1px);
+        }
+
+        /* Character Speech Bubble */
+        .speech-bubble {
+            position: fixed;
+            background: white;
+            color: #333;
+            padding: 12px 16px;
+            border-radius: 20px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+            z-index: 120;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.3s ease;
+            max-width: 200px;
+            font-size: 14px;
+        }
+
+        .speech-bubble:after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 20px;
+            width: 0;
+            height: 0;
+            border-left: 8px solid transparent;
+            border-right: 8px solid transparent;
+            border-top: 8px solid white;
+        }
+
+        .speech-bubble.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Success overlay */
+        .success-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(76, 175, 80, 0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.5s ease;
+        }
+
+        .success-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .success-content {
+            text-align: center;
+            color: white;
+        }
+
+        .success-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            animation: bounceIn 0.6s ease;
+        }
+
+        @keyframes bounceIn {
+            0% { transform: scale(0); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        /* Particles */
+        .particle {
+            position: fixed;
+            pointer-events: none;
+            border-radius: 50%;
+            animation: particle-float 2s ease-out forwards;
+        }
+
+        @keyframes particle-float {
+            0% {
+                transform: translate(0, 0) scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(var(--random-x), var(--random-y)) scale(0);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="blob-bg">
+        <div class="blob"></div>
+        <div class="blob"></div>
+        <div class="blob"></div>
+    </div>
+
+    <!-- Character Actions Panel -->
+    <div class="actions-panel">
+        <h3 style="color: white; margin-bottom: 15px; font-size: 16px;">Character Actions</h3>
+        <button class="action-btn" onclick="makeCharacterDance()">🕺 Dance</button>
+        <button class="action-btn" onclick="collapseForm()">📦 Collapse Form</button>
+        <button class="action-btn" onclick="expandForm()">📂 Expand Form</button>
+        <button class="action-btn" onclick="shakeForm()">🤹 Shake Form</button>
+        <button class="action-btn" onclick="characterSpeak('Let me help you login! 🎉')">💬 Say Hello</button>
+        <button class="action-btn" onclick="flipFormCard()">🔄 Flip Card</button>
+    </div>
+
+    <!-- SVG Character -->
+    <div class="character-container" id="character" style="top: 100px; left: 150px;">
+        <svg class="character" viewBox="0 0 120 140" xmlns="http://www.w3.org/2000/svg">
+            <!-- Character Body -->
+            <ellipse cx="60" cy="90" rx="25" ry="35" fill="#4ecdc4" stroke="#3ab0a6" stroke-width="2">
+                <animateTransform attributeName="transform" type="rotate" 
+                    values="0 60 90;2 60 90;-2 60 90;0 60 90" dur="3s" repeatCount="indefinite"/>
+            </ellipse>
+            
+            <!-- Character Head -->
+            <circle cx="60" cy="40" r="25" fill="#ff6b6b" stroke="#e74c3c" stroke-width="2">
+                <animateTransform attributeName="transform" type="rotate" 
+                    values="0 60 40;1 60 40;-1 60 40;0 60 40" dur="2s" repeatCount="indefinite"/>
+            </circle>
+            
+            <!-- Eyes -->
+            <circle cx="52" cy="35" r="3" fill="white">
+                <animate attributeName="cy" values="35;33;35" dur="4s" repeatCount="indefinite"/>
+            </circle>
+            <circle cx="68" cy="35" r="3" fill="white">
+                <animate attributeName="cy" values="35;33;35" dur="4s" repeatCount="indefinite"/>
+            </circle>
+            <circle cx="52" cy="35" r="1.5" fill="black">
+                <animate attributeName="cy" values="35;33;35" dur="4s" repeatCount="indefinite"/>
+            </circle>
+            <circle cx="68" cy="35" r="1.5" fill="black">
+                <animate attributeName="cy" values="35;33;35" dur="4s" repeatCount="indefinite"/>
+            </circle>
+            
+            <!-- Mouth -->
+            <path d="M 52 45 Q 60 50 68 45" stroke="white" stroke-width="2" fill="none" stroke-linecap="round">
+                <animate attributeName="d" values="M 52 45 Q 60 50 68 45;M 52 47 Q 60 52 68 47;M 52 45 Q 60 50 68 45" 
+                    dur="3s" repeatCount="indefinite"/>
+            </path>
+            
+            <!-- Left Arm -->
+            <line x1="35" y1="75" x2="20" y2="85" stroke="#4ecdc4" stroke-width="6" stroke-linecap="round" id="leftArm">
+                <animateTransform attributeName="transform" type="rotate" 
+                    values="0 35 75;10 35 75;-5 35 75;0 35 75" dur="2.5s" repeatCount="indefinite"/>
+            </line>
+            
+            <!-- Right Arm -->
+            <line x1="85" y1="75" x2="100" y2="85" stroke="#4ecdc4" stroke-width="6" stroke-linecap="round" id="rightArm">
+                <animateTransform attributeName="transform" type="rotate" 
+                    values="0 85 75;-10 85 75;5 85 75;0 85 75" dur="2.5s" repeatCount="indefinite"/>
+            </line>
+            
+            <!-- Left Hand -->
+            <circle cx="20" cy="85" r="4" fill="#3ab0a6" id="leftHand">
+                <animateTransform attributeName="transform" type="rotate" 
+                    values="0 20 85;10 20 85;-5 20 85;0 20 85" dur="2.5s" repeatCount="indefinite"/>
+            </circle>
+            
+            <!-- Right Hand -->
+            <circle cx="100" cy="85" r="4" fill="#3ab0a6" id="rightHand">
+                <animateTransform attributeName="transform" type="rotate" 
+                    values="0 100 85;-10 100 85;5 100 85;0 100 85" dur="2.5s" repeatCount="indefinite"/>
+            </circle>
+            
+            <!-- Left Leg -->
+            <line x1="45" y1="120" x2="40" y2="135" stroke="#4ecdc4" stroke-width="6" stroke-linecap="round">
+                <animateTransform attributeName="transform" type="rotate" 
+                    values="0 45 120;3 45 120;-3 45 120;0 45 120" dur="3.5s" repeatCount="indefinite"/>
+            </line>
+            
+            <!-- Right Leg -->
+            <line x1="75" y1="120" x2="80" y2="135" stroke="#4ecdc4" stroke-width="6" stroke-linecap="round">
+                <animateTransform attributeName="transform" type="rotate" 
+                    values="0 75 120;-3 75 120;3 75 120;0 75 120" dur="3.5s" repeatCount="indefinite"/>
+            </line>
+            
+            <!-- Left Foot -->
+            <ellipse cx="40" cy="135" rx="6" ry="3" fill="#3ab0a6">
+                <animateTransform attributeName="transform" type="rotate" 
+                    values="0 40 135;3 40 135;-3 40 135;0 40 135" dur="3.5s" repeatCount="indefinite"/>
+            </ellipse>
+            
+            <!-- Right Foot -->
+            <ellipse cx="80" cy="135" rx="6" ry="3" fill="#3ab0a6">
+                <animateTransform attributeName="transform" type="rotate" 
+                    values="0 80 135;-3 80 135;3 80 135;0 80 135" dur="3.5s" repeatCount="indefinite"/>
+            </ellipse>
+        </svg>
+    </div>
+
+    <!-- Speech Bubble -->
+    <div class="speech-bubble" id="speechBubble">Hello! I'm here to help! 👋</div>
+
+    <!-- Login Form -->
+    <div class="form-container" id="formContainer">
+        <div class="card-container">
+            <div class="card" id="authCard">
+                <!-- Login Side -->
+                <div class="card-face card-front">
+                    <h2>Welcome Back</h2>
+                    <form id="loginForm">
+                        <div class="input-group">
+                            <input type="text" class="form-input" placeholder="Username" required>
+                        </div>
+                        <div class="input-group">
+                            <input type="password" class="form-input" placeholder="Password" required>
+                        </div>
+                        <button type="submit" class="submit-btn">Login</button>
+                    </form>
+                    <div class="toggle-link" onclick="flipCard()">
+                        Don't have an account? Sign up
+                    </div>
+                </div>
+
+                <!-- Signup Side -->
+                <div class="card-face card-back">
+                    <h2>Join Us</h2>
+                    <form id="signupForm">
+                        <div class="input-group">
+                            <input type="text" class="form-input" placeholder="Username" required>
+                        </div>
+                        <div class="input-group">
+                            <input type="email" class="form-input" placeholder="Email" required>
+                        </div>
+                        <div class="input-group">
+                            <input type="password" class="form-input" placeholder="Password" required>
+                        </div>
+                        <button type="submit" class="submit-btn">Sign Up</button>
+                    </form>
+                    <div class="toggle-link" onclick="flipCard()">
+                        Already have an account? Login
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="success-overlay" id="successOverlay">
+        <div class="success-content">
+            <div class="success-icon">🎉</div>
+            <h2>Success!</h2>
+            <p>Welcome to your account!</p>
+        </div>
+    </div>
+
+    <script>
+        let isFlipped = false;
+        let isDragging = false;
+        let isCollapsed = false;
+        let dragOffset = { x: 0, y: 0 };
+
+        const character = document.getElementById('character');
+        const formContainer = document.getElementById('formContainer');
+        const speechBubble = document.getElementById('speechBubble');
+
+        // Character dragging functionality
+        let characterDragging = false;
+        let characterOffset = { x: 0, y: 0 };
+
+        character.addEventListener('mousedown', startCharacterDrag);
+        document.addEventListener('mousemove', dragCharacter);
+        document.addEventListener('mouseup', stopCharacterDrag);
+
+        function startCharacterDrag(e) {
+            characterDragging = true;
+            const rect = character.getBoundingClientRect();
+            characterOffset.x = e.clientX - rect.left;
+            characterOffset.y = e.clientY - rect.top;
+            character.style.cursor = 'grabbing';
+            characterSpeak("Wheee! I'm moving! 🏃‍♂️");
+        }
+
+        function dragCharacter(e) {
+            if (!characterDragging) return;
+            
+            const x = e.clientX - characterOffset.x;
+            const y = e.clientY - characterOffset.y;
+            
+            character.style.left = Math.max(0, Math.min(window.innerWidth - 120, x)) + 'px';
+            character.style.top = Math.max(0, Math.min(window.innerHeight - 140, y)) + 'px';
+            
+            updateSpeechBubblePosition();
+        }
+
+        function stopCharacterDrag() {
+            if (characterDragging) {
+                characterDragging = false;
+                character.style.cursor = 'pointer';
+                characterSpeak("That was fun! Where to next? 🎯");
+            }
+        }
+
+        // Form dragging by character
+        character.addEventListener('dblclick', toggleFormDrag);
+
+        function toggleFormDrag() {
+            if (!isDragging) {
+                startFormDrag();
+            } else {
+                stopFormDrag();
+            }
+        }
+
+        function startFormDrag() {
+            isDragging = true;
+            formContainer.classList.add('dragging');
+            character.style.transform = 'scale(1.1)';
+            characterSpeak("I'll carry the form for you! 💪");
+            
+            document.addEventListener('mousemove', dragForm);
+        }
+
+        function dragForm(e) {
+            if (!isDragging) return;
+            
+            const formRect = formContainer.getBoundingClientRect();
+            const characterRect = character.getBoundingClientRect();
+            
+            // Position form relative to character
+            const offsetX = characterRect.left + 60 - formRect.width / 2;
+            const offsetY = characterRect.top - 50;
+            
+            formContainer.style.left = offsetX + 'px';
+            formContainer.style.top = offsetY + 'px';
+            formContainer.style.transform = 'none';
+        }
+
+        function stopFormDrag() {
+            if (isDragging) {
+                isDragging = false;
+                formContainer.classList.remove('dragging');
+                character.style.transform = 'scale(1)';
+                
+                // Return form to center with animation
+                formContainer.style.left = '';
+                formContainer.style.top = '';
+                formContainer.style.transform = 'translate(-50%, -50%)';
+                
+                document.removeEventListener('mousemove', dragForm);
+                characterSpeak("There you go! 🎯");
+            }
+        }
+
+        // Character actions
+        function makeCharacterDance() {
+            character.style.animation = 'none';
+            character.offsetHeight; // Trigger reflow
+            character.style.animation = 'dance 1s ease-in-out';
+            characterSpeak("💃 Dance time! Let's boogie! 🕺");
+        }
+
+        function collapseForm() {
+            if (!isCollapsed) {
+                formContainer.classList.add('collapsed');
+                isCollapsed = true;
+                characterSpeak("Form minimized! Click expand to bring it back! 📦");
+            }
+        }
+
+        function expandForm() {
+            if (isCollapsed) {
+                formContainer.classList.remove('collapsed');
+                isCollapsed = false;
+                characterSpeak("Ta-da! Your form is back! ✨");
+            }
+        }
+
+        function shakeForm() {
+            formContainer.style.animation = 'shake 0.6s ease-in-out';
+            characterSpeak("Shake it like a polaroid picture! 📸");
+            setTimeout(() => {
+                formContainer.style.animation = '';
+            }, 600);
+        }
+
+        function flipFormCard() {
+            flipCard();
+            characterSpeak(isFlipped ? "Welcome new friend! 👋" : "Welcome back! 🏠");
+        }
+
+        function characterSpeak(message) {
+            speechBubble.textContent = message;
+            speechBubble.classList.add('show');
+            updateSpeechBubblePosition();
+            
+            setTimeout(() => {
+                speechBubble.classList.remove('show');
+            }, 3000);
+        }
+
+        function updateSpeechBubblePosition() {
+            const rect = character.getBoundingClientRect();
+            speechBubble.style.left = (rect.left + 60) + 'px';
+            speechBubble.style.top = (rect.top - 60) + 'px';
+        }
+
+        function flipCard() {
+            const card = document.getElementById('authCard');
+            isFlipped = !isFlipped;
+            if (isFlipped) {
+                card.classList.add('flipped');
+            } else {
+                card.classList.remove('flipped');
+            }
+        }
+
+        function createParticleBurst(x, y) {
+            const colors = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#ffd93d'];
+            
+            for (let i = 0; i < 15; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = x + 'px';
+                particle.style.top = y + 'px';
+                particle.style.width = Math.random() * 6 + 3 + 'px';
+                particle.style.height = particle.style.width;
+                particle.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                
+                const randomX = (Math.random() - 0.5) * 200;
+                const randomY = (Math.random() - 0.5) * 200;
+                particle.style.setProperty('--random-x', randomX + 'px');
+                particle.style.setProperty('--random-y', randomY + 'px');
+                
+                document.body.appendChild(particle);
+                
+                setTimeout(() => particle.remove(), 2000);
+            }
+        }
+
+        // Form submissions
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const btn = e.target.querySelector('.submit-btn');
+            const rect = btn.getBoundingClientRect();
+            createParticleBurst(rect.left + rect.width/2, rect.top + rect.height/2);
+            characterSpeak("🎉 Login successful! Welcome back!");
+            
+            setTimeout(() => {
+                document.getElementById('successOverlay').classList.add('show');
+            }, 500);
+        });
+
+        document.getElementById('signupForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const btn = e.target.querySelector('.submit-btn');
+            const rect = btn.getBoundingClientRect();
+            createParticleBurst(rect.left + rect.width/2, rect.top + rect.height/2);
+            characterSpeak("🎉 Welcome to the family!");
+            
+            setTimeout(() => {
+                document.getElementById('successOverlay').classList.add('show');
+            }, 500);
+        });
+
+        document.getElementById('successOverlay').addEventListener('click', function() {
+            this.classList.remove('show');
+        });
+
+        // CSS animations
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes dance {
+                0%, 100% { transform: scale(1) rotate(0deg); }
+                25% { transform: scale(1.1) rotate(-5deg); }
+                50% { transform: scale(1.2) rotate(5deg); }
+                75% { transform: scale(1.1) rotate(-3deg); }
+            }
+            
+            @keyframes shake {
+                0%, 100% { transform: translate(-50%, -50%) translateX(0); }
+                10% { transform: translate(-50%, -50%) translateX(-10px); }
+                20% { transform: translate(-50%, -50%) translateX(10px); }
+                30% { transform: translate(-50%, -50%) translateX(-10px); }
+                40% { transform: translate(-50%, -50%) translateX(10px); }
+                50% { transform: translate(-50%, -50%) translateX(-5px); }
+                60% { transform: translate(-50%, -50%) translateX(5px); }
+                70% { transform: translate(-50%, -50%) translateX(-5px); }
+                80% { transform: translate(-50%, -50%) translateX(5px); }
+                90% { transform: translate(-50%, -50%) translateX(-2px); }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Initial greeting
+        setTimeout(() => {
+            characterSpeak("Hi there! I'm your login buddy! Try the buttons! 👋");
+        }, 1000);
+    </script>
+</body>
+</html>
